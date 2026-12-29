@@ -1,5 +1,8 @@
+import { DEFAULT_KEYWORDS } from "./default-keywords";
+
 export type RuleLike = { pattern: string; categoryId: number; categoryKind: "expense" | "income" };
 export type CategoryLike = { id: number; name: string; kind: "expense" | "income" };
+export type HistoryEntry = { description: string; categoryId: number; categoryKind: "expense" | "income" };
 
 /** Lowercase, accent-free, single-spaced: "Transferência  Enviada" -> "transferencia enviada". */
 export function normalizeText(s: string): string {
@@ -36,7 +39,54 @@ export function suggestCategory(
   return best?.id ?? null;
 }
 
-/** Fallback when no rule matches: the seeded "Other" (expense) / "Other income" (income) category. */
+const historyKey = (description: string, kind: "expense" | "income") => `${kind}|${normalizeText(description)}`;
+
+/**
+ * Remembers the category of each past description. Entries must come oldest first: the latest one wins.
+ * The Other / Other income fallbacks are ignored, since they mean "not categorized yet".
+ */
+export function buildHistory(entries: HistoryEntry[], categories: CategoryLike[]): Map<string, number> {
+  const fallbacks = [defaultCategoryId(categories, "expense"), defaultCategoryId(categories, "income")];
+  const history = new Map<string, number>();
+  for (const e of entries) {
+    if (!fallbacks.includes(e.categoryId)) history.set(historyKey(e.description, e.categoryKind), e.categoryId);
+  }
+  return history;
+}
+
+/** The category last used for the same (stored) description, or null. */
+export function suggestFromHistory(
+  description: string,
+  kind: "expense" | "income",
+  history: Map<string, number>,
+): number | null {
+  return history.get(historyKey(description, kind)) ?? null;
+}
+
+/**
+ * The category of the longest built-in keyword found in the description. Whole words only, so
+ * "imposto" does not match "posto". Pass the shortened description: the full one may name a bank.
+ */
+export function suggestFromKeywords(
+  description: string,
+  kind: "expense" | "income",
+  categories: CategoryLike[],
+): number | null {
+  const text = ` ${normalizeText(description).replace(/[^a-z0-9]+/g, " ").trim()} `;
+  let best: { length: number; id: number } | null = null;
+  for (const group of DEFAULT_KEYWORDS) {
+    if (group.kind !== kind) continue;
+    const category = categories.find((c) => c.kind === kind && c.name === group.category);
+    if (!category) continue;
+    for (const keyword of group.keywords) {
+      if (best && keyword.length <= best.length) continue;
+      if (text.includes(` ${keyword} `)) best = { length: keyword.length, id: category.id };
+    }
+  }
+  return best?.id ?? null;
+}
+
+/** Fallback when nothing else matches: the seeded "Other" (expense) / "Other income" (income) category. */
 export function defaultCategoryId(categories: CategoryLike[], kind: "expense" | "income"): number | null {
   const name = kind === "expense" ? "Other" : "Other income";
   return categories.find((c) => c.kind === kind && c.name === name)?.id ?? null;

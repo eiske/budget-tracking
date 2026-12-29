@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { buildCandidates, importHash, shortenDescription } from "./candidates";
-import { defaultCategoryId, normalizeText, suggestCategory, type CategoryLike, type RuleLike } from "./categorize";
+import {
+  buildHistory,
+  defaultCategoryId,
+  normalizeText,
+  suggestCategory,
+  suggestFromHistory,
+  suggestFromKeywords,
+  type CategoryLike,
+  type RuleLike,
+} from "./categorize";
 import { csvToRows, detectFormats, detectMapping, parseCsvText, parseDate, parseSignedAmount } from "./csv";
 import { resolveDecision } from "./decisions";
+import { DEFAULT_KEYWORDS } from "./default-keywords";
 import { looksLikeOfx, parseOfx } from "./ofx";
 
 // All data below is synthetic. It mirrors only the STRUCTURE of a real bank export.
@@ -283,6 +293,75 @@ describe("categorization", () => {
     expect(defaultCategoryId(cats, "expense")).toBe(10);
     expect(defaultCategoryId(cats, "income")).toBe(11);
     expect(defaultCategoryId([], "expense")).toBeNull();
+  });
+});
+
+describe("suggestions from history", () => {
+  const cats: CategoryLike[] = [
+    { id: 1, name: "Groceries", kind: "expense" },
+    { id: 2, name: "Housing", kind: "expense" },
+    { id: 3, name: "Other", kind: "expense" },
+    { id: 4, name: "Salary", kind: "income" },
+  ];
+  const expense = (description: string, categoryId: number) => ({ description, categoryId, categoryKind: "expense" as const });
+
+  it("reuses the category of the same description, ignoring case and accents", () => {
+    const history = buildHistory([expense("Compra no débito - LOJA X", 1)], cats);
+    expect(suggestFromHistory("COMPRA NO DEBITO - Loja X", "expense", history)).toBe(1);
+    expect(suggestFromHistory("Compra no débito - LOJA Y", "expense", history)).toBeNull();
+  });
+
+  it("prefers the latest entry, but never the Other fallback", () => {
+    const history = buildHistory([expense("Pix - Ana", 1), expense("Pix - Ana", 2), expense("Pix - Ana", 3)], cats);
+    expect(suggestFromHistory("Pix - Ana", "expense", history)).toBe(2);
+  });
+
+  it("keeps expenses and income apart", () => {
+    const history = buildHistory(
+      [expense("Pix - Ana", 1), { description: "Pix - Ana", categoryId: 4, categoryKind: "income" }],
+      cats,
+    );
+    expect(suggestFromHistory("Pix - Ana", "expense", history)).toBe(1);
+    expect(suggestFromHistory("Pix - Ana", "income", history)).toBe(4);
+  });
+});
+
+describe("suggestions from built-in keywords", () => {
+  const cats: CategoryLike[] = DEFAULT_KEYWORDS.map((g, i) => ({ id: i + 1, name: g.category, kind: g.kind }));
+  const suggest = (description: string, kind: "expense" | "income" = "expense") => {
+    const id = suggestFromKeywords(description, kind, cats);
+    return cats.find((c) => c.id === id)?.name ?? null;
+  };
+
+  it("recognizes common merchants, whatever the punctuation", () => {
+    expect(suggest("IFD*IFOOD")).toBe("Restaurants");
+    expect(suggest("Compra no débito - FARMÁCIA BOA")).toBe("Health");
+    expect(suggest("Netflix.com")).toBe("Subscriptions");
+    expect(suggest("EMPRESA XPTO SALÁRIO", "income")).toBe("Salary");
+  });
+
+  it("matches whole words only", () => {
+    expect(suggest("Pix - POSTO TESTE")).toBe("Transport");
+    expect(suggest("Pagamento de imposto")).toBe("Taxes");
+    expect(suggest("Compostos LTDA")).toBeNull();
+  });
+
+  it("prefers the longest keyword", () => {
+    expect(suggest("UBER *TRIP")).toBe("Transport");
+    expect(suggest("UBER *EATS")).toBe("Restaurants");
+    expect(suggest("Amazon Prime BR")).toBe("Subscriptions");
+  });
+
+  it("returns null for unknown text, the wrong kind or a missing category", () => {
+    expect(suggest("Pix - Beltrano da Silva")).toBeNull();
+    expect(suggest("Estorno UBER", "income")).toBeNull();
+    expect(suggestFromKeywords("UBER", "expense", [])).toBeNull();
+  });
+
+  it("lists each keyword once, already normalized", () => {
+    const all = DEFAULT_KEYWORDS.flatMap((g) => g.keywords);
+    expect(new Set(all).size).toBe(all.length);
+    for (const k of all) expect(k).toMatch(/^[a-z0-9]+( [a-z0-9]+)*$/);
   });
 });
 

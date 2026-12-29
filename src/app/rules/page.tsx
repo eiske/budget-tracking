@@ -12,8 +12,9 @@ export default function RulesPage() {
       <h1 className="text-xl font-semibold">Category rules</h1>
       <p className="text-sm text-muted">
         When you import a statement, a row whose description contains a keyword is pre-assigned that category.
-        Matching ignores case and accents; if several keywords match, the longest one wins. You can still
-        change any row before importing.
+        Matching ignores case and accents; if several keywords match, the longest one wins. Your rules come
+        before the automatic suggestions (past transactions and common merchants). You can still change any row
+        before importing.
       </p>
       <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
         <Rules />

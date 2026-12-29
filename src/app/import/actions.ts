@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 import { db } from "@/db/client";
 import { transactions } from "@/db/schema";
 import { buildCandidates } from "@/lib/import/candidates";
-import { defaultCategoryId, kindOfAmount, suggestCategory } from "@/lib/import/categorize";
+import {
+  buildHistory,
+  defaultCategoryId,
+  kindOfAmount,
+  suggestCategory,
+  suggestFromHistory,
+  suggestFromKeywords,
+} from "@/lib/import/categorize";
 import { csvToRows, detectFormats, detectMapping, parseCsvText, type DetectedMapping } from "@/lib/import/csv";
 import { resolveDecision } from "@/lib/import/decisions";
 import { looksLikeOfx, parseOfx } from "@/lib/import/ofx";
@@ -20,7 +27,7 @@ import {
   type Formats,
   type RowError,
 } from "@/lib/import/types";
-import { existingImportHashes, listCategories, listCategoryRules } from "@/lib/queries";
+import { existingImportHashes, listCategories, listCategorizedDescriptions, listCategoryRules } from "@/lib/queries";
 
 // ---- shapes sent to the client ---------------------------------------------------------------
 
@@ -34,7 +41,7 @@ export type PreviewRow = {
   kind: "expense" | "income";
   /** new = can be imported; exists = already in the database; duplicate = repeated in the selected files */
   status: "new" | "exists" | "duplicate";
-  /** Category pre-selected for the row: a keyword-rule match, else the Other / Other income fallback. */
+  /** Category pre-selected for the row: keyword rule, then history, then built-in keywords, then Other / Other income. */
   suggestedCategoryId: number | null;
 };
 
@@ -213,6 +220,7 @@ export async function analyzeImport(_prev: AnalyzeState, formData: FormData): Pr
   const rules = listCategoryRules().map((r) => ({
     pattern: r.pattern, categoryId: r.categoryId, categoryKind: r.categoryKind,
   }));
+  const history = buildHistory(listCategorizedDescriptions(), categories);
 
   const rows: PreviewRow[] = all.map(({ file, c }) => {
     const kind = kindOfAmount(c.amountCents);
@@ -225,7 +233,11 @@ export async function analyzeImport(_prev: AnalyzeState, formData: FormData): Pr
       description: c.description,
       kind,
       status: existing.has(c.hash) ? "exists" : c.duplicateInFile ? "duplicate" : "new",
-      suggestedCategoryId: suggestCategory(c.rawDescription, kind, rules) ?? defaultCategoryId(categories, kind),
+      suggestedCategoryId:
+        suggestCategory(c.rawDescription, kind, rules) ??
+        suggestFromHistory(c.description, kind, history) ??
+        suggestFromKeywords(c.description, kind, categories) ??
+        defaultCategoryId(categories, kind),
     };
   });
 

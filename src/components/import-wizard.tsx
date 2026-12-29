@@ -144,8 +144,8 @@ function PreviewForm({
       {preview.rows.length > 0 && (
         <>
           <p className="text-xs text-muted">
-            Categories are suggested from your <Link href="/rules" className="underline">keyword rules</Link>. Choose
-            “Skip” for rows that are not real spending or income, such as transfers between your own accounts,
+            Categories are suggested from your <Link href="/rules" className="underline">keyword rules</Link>, then
+            from your past transactions, then from a built-in list of common merchants. Choose “Skip” for rows that are not real spending or income, such as transfers between your own accounts,
             investments or credit-card bill payments.
           </p>
           <div className="overflow-x-auto">

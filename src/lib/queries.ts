@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { budgets, categories, categoryRules, recurringRules, recurringSkips, transactions } from "@/db/schema";
 import { budgetStatus, type BudgetLine } from "./domain/budget";
@@ -195,6 +195,20 @@ export function existingImportHashes(hashes: string[]): Set<string> {
     for (const r of rows) if (r.hash) found.add(r.hash);
   }
   return found;
+}
+
+/** Description and category of every categorized transaction, oldest first. */
+export function listCategorizedDescriptions() {
+  return db
+    .select({
+      description: transactions.description,
+      categoryId: categories.id,
+      categoryKind: categories.kind,
+    })
+    .from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .orderBy(asc(transactions.date), asc(transactions.id))
+    .all();
 }
 
 export function listCategoryRules() {

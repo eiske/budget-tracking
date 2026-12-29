@@ -12,7 +12,7 @@ Built with Next.js (App Router), TypeScript, Tailwind, SQLite (better-sqlite3) a
 - **Budgets**: a monthly limit per expense category, with a meter that warns at 80% and flags the limit.
 - **Installments**: a purchase split into monthly installments that add up to the exact total.
 - **Recurring entries**: rules (rent, subscriptions, salary) that create this month's entry when you open the app.
-- **Statement import**: CSV or OFX, with column detection, keyword-based categories and duplicate detection.
+- **Statement import**: CSV or OFX, with column detection, automatic categories and duplicate detection.
 - **Backup**: download a copy of the whole database in one click, or from the terminal.
 
 ## Quick start
@@ -54,8 +54,12 @@ that does not exist in a short month uses the last day (31 becomes 30 or 28). Th
 **Importing a statement.** Open *Import*, choose a CSV or OFX file and review the rows before anything is saved.
 
 - Columns, date format and decimal separator are detected from the file; you can correct them and update the preview.
-- Each row has a category, suggested from your keyword rules (page *Rules*; matching ignores case and accents and
-  the longest keyword wins), or *Other* / *Other income* when none match. Choose **Skip** for rows that are not
+- Each row has a suggested category. The first of these that matches is used:
+  1. your keyword rules (page *Rules*; matching ignores case and accents and the longest keyword wins);
+  2. the category you last used for the same description (*Other* / *Other income* do not count);
+  3. a built-in list of common merchants in Brazil (`src/lib/import/default-keywords.ts`, whole words only);
+  4. *Other* / *Other income*.
+- Choose **Skip** for rows that are not
   real spending or income: transfers between your own accounts, investments, credit-card bill payments.
 - Long bank descriptions are shortened to the first two ` - ` parts (for example `Pix - Name`), so counterparty
   ids and account numbers are not stored.

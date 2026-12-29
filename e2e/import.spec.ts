@@ -54,8 +54,9 @@ test.describe("statement import", () => {
 
     await expect(chosen(page, 0)).toHaveText("Restaurants"); // "padaria"
     await expect(chosen(page, 1)).toHaveText("Groceries"); // "MERCADO"
-    await expect(chosen(page, 3)).toHaveText("Other income"); // income, no rule
-    await expect(chosen(page, 4)).toHaveText("Other"); // expense, no rule
+    await expect(chosen(page, 2)).toHaveText("Transport"); // "POSTO", built-in keyword
+    await expect(chosen(page, 3)).toHaveText("Other income"); // income, nothing matches
+    await expect(chosen(page, 4)).toHaveText("Other"); // expense, nothing matches
     await expect(chosen(page, 8)).toHaveText("Salary"); // "SALARIO"
 
     // not real spending/income: investment movements and the card-bill payment
@@ -136,6 +137,18 @@ test.describe("statement import", () => {
     expect(importedCount()).toBe(before + 3);
     expect(query<{ a: number }>("select amount_cents a from transactions where description = 'FARMACIA BOA'")[0].a).toBe(1290);
     expect(query("select 1 from transactions where description = 'CINEMA SHOPPING'")).toHaveLength(1);
+  });
+
+  test("remembers the category chosen for a description", async ({ page }) => {
+    const statement = (date: string) => [csv("history.csv", ["date,title,amount", `${date},Pix - Ciclano Teste,-25.00`])];
+    await readFile(page, statement("2026-09-10"));
+    await expect(chosen(page, 0)).toHaveText("Other");
+    await page.selectOption('select[name="row_0_0"]', { label: "Housing" });
+    await page.getByRole("button", { name: "Import selected rows" }).click();
+    await expect(page.getByRole("status")).toContainText("Imported 1 transaction");
+
+    await readFile(page, statement("2026-10-10"));
+    await expect(chosen(page, 0)).toHaveText("Housing");
   });
 
   test("refuses files that are not statements", async ({ page }) => {
