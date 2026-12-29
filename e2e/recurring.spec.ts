@@ -97,12 +97,13 @@ test.describe("recurring rules", () => {
 
   test("the server rejects day 32 even when browser validation is bypassed", async ({ page }) => {
     await page.goto("/recurring/new");
-    await page.evaluate(() => { (document.querySelector("form") as HTMLFormElement).noValidate = true; });
     await byLabel(page, "Description").fill("Bad day");
     await byLabel(page, "Amount per month").fill("10");
     await byLabel(page, "Category").selectOption({ label: "Other" });
     await byLabel(page, "Day of the month").fill("32");
     await byLabel(page, "Starts").fill("2026-01-01");
+    // Right before the click: set earlier, it can be lost while the page is still loading.
+    await page.evaluate(() => { (document.querySelector("form") as HTMLFormElement).noValidate = true; });
     await page.getByRole("button", { name: "Add rule" }).click();
     await expect(byText(page, "Enter a day from 1 to 31.")).toBeVisible();
     expect(query("select 1 from recurring_rules where description = 'Bad day'")).toHaveLength(0);
