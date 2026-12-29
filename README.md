@@ -53,7 +53,8 @@ that does not exist in a short month uses the last day (31 becomes 30 or 28). Th
 
 **Importing a statement.** Open *Import*, choose a CSV or OFX file and review the rows before anything is saved.
 
-- Columns, date format and decimal separator are detected from the file; you can correct them and update the preview.
+- Columns, date format and decimal separator are detected from the file. If the rows look wrong, open
+  *Adjust columns and formats*, correct them and update the preview.
 - Credit card bills list purchases as positive amounts. Nubank bills are detected; for other banks, set *Amount sign*
   to *Positive = money out* and update the preview. The bill's *Pagamento recebido* line (your payment of the
   previous bill) starts as **Skip**.

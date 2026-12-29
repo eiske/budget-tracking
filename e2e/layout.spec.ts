@@ -93,6 +93,9 @@ for (const width of [320, 390]) {
       await page.getByRole("button", { name: "Read files" }).click();
       await expect(page.getByRole("heading", { name: /2\. Review/ })).toBeVisible();
       await expectPhoneFriendly(page, `import preview at ${width}px`);
+      await page.getByText("Adjust columns and formats").click();
+      await expect(page.getByRole("button", { name: "Update preview" })).toBeVisible();
+      await expectPhoneFriendly(page, `import settings at ${width}px`);
     });
 
     test("the bottom bar marks the current page and never covers the footer", async ({ page }) => {

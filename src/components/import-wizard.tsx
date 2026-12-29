@@ -229,7 +229,7 @@ function PreviewForm({
   );
 }
 
-/** Column mapping and formats for one CSV. Field names carry the file's prefix (f0_, f1_, …). */
+/** Column mapping and formats for one CSV, folded away unless something needs attention. Field names carry the file's prefix (f0_, f1_, …). */
 function ColumnSettings({
   file,
   p,
@@ -254,44 +254,49 @@ function ColumnSettings({
   );
 
   return (
-    <fieldset className="flex flex-col gap-3 max-md:min-w-0">
-      <legend className="mb-2 text-sm font-medium">
-        Columns and formats{title && <span className="font-normal text-muted"> · {title}</span>}
-      </legend>
-      <div className="flex flex-wrap items-end gap-3 max-md:grid max-md:grid-cols-2">
-        {columnSelect("map_date", file.mapping.date, false, "Date")}
-        {columnSelect("map_amount", file.mapping.amount, false, "Amount")}
-        {columnSelect("map_description", file.mapping.description, false, "Description")}
-        {columnSelect("map_id", file.mapping.id, true, "Unique id (optional)")}
-        <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
-          Date format
-          <select name={p + "dateFormat"} defaultValue={file.needsMapping ? "" : file.formats.dateFormat} className={`${field} max-md:w-full`}>
-            {/* Before the columns are known nothing could be detected: let the next read detect it. */}
-            {file.needsMapping && <option value="">Auto-detect</option>}
-            <option value="DMY">DD/MM/YYYY</option>
-            <option value="MDY">MM/DD/YYYY</option>
-            <option value="YMD">YYYY-MM-DD</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
-          Decimal separator
-          <select name={p + "decimal"} defaultValue={file.needsMapping ? "" : file.formats.decimal} className={`${field} max-md:w-full`}>
-            {file.needsMapping && <option value="">Auto-detect</option>}
-            <option value=".">Dot (1234.56)</option>
-            <option value=",">Comma (1234,56)</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs max-md:col-span-2 max-md:min-w-0">
-          Amount sign
-          <select name={p + "amountSign"} defaultValue={file.needsMapping ? "" : file.formats.amountSign} className={`${field} max-md:w-full`}>
-            {file.needsMapping && <option value="">Auto-detect</option>}
-            <option value="negative">Negative = money out</option>
-            <option value="positive">Positive = money out (credit card)</option>
-          </select>
-        </label>
-        {/* Submit buttons ahead of "Import", so pressing Enter re-reads instead of importing. */}
-        <button type="submit" formAction={analyze} className={`${field} font-medium max-md:col-span-2`}>Update preview</button>
-      </div>
+    <div className="flex flex-col gap-3 max-md:min-w-0">
+      <details open={file.adjusted || file.needsMapping || file.mappingProblem !== null || file.errorCount > 0}>
+        <summary className="cursor-pointer text-sm font-medium max-md:min-h-11 max-md:content-center">
+          Adjust columns and formats{title && <span className="font-normal text-muted"> · {title}</span>}
+        </summary>
+        <p className="my-3 text-xs text-muted">
+          These were detected from the file. Only change them if the rows below look wrong, then update the preview.
+        </p>
+        <div className="flex flex-wrap items-end gap-3 max-md:grid max-md:grid-cols-2">
+          {columnSelect("map_date", file.mapping.date, false, "Date")}
+          {columnSelect("map_amount", file.mapping.amount, false, "Amount")}
+          {columnSelect("map_description", file.mapping.description, false, "Description")}
+          {columnSelect("map_id", file.mapping.id, true, "Unique id (optional)")}
+          <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
+            Date format
+            <select name={p + "dateFormat"} defaultValue={file.needsMapping ? "" : file.formats.dateFormat} className={`${field} max-md:w-full`}>
+              {/* Before the columns are known nothing could be detected: let the next read detect it. */}
+              {file.needsMapping && <option value="">Auto-detect</option>}
+              <option value="DMY">DD/MM/YYYY</option>
+              <option value="MDY">MM/DD/YYYY</option>
+              <option value="YMD">YYYY-MM-DD</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
+            Decimal separator
+            <select name={p + "decimal"} defaultValue={file.needsMapping ? "" : file.formats.decimal} className={`${field} max-md:w-full`}>
+              {file.needsMapping && <option value="">Auto-detect</option>}
+              <option value=".">Dot (1234.56)</option>
+              <option value=",">Comma (1234,56)</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs max-md:col-span-2 max-md:min-w-0">
+            Amount sign
+            <select name={p + "amountSign"} defaultValue={file.needsMapping ? "" : file.formats.amountSign} className={`${field} max-md:w-full`}>
+              {file.needsMapping && <option value="">Auto-detect</option>}
+              <option value="negative">Negative = money out</option>
+              <option value="positive">Positive = money out (credit card)</option>
+            </select>
+          </label>
+          {/* Submit buttons ahead of "Import", so pressing Enter re-reads instead of importing. */}
+          <button type="submit" formAction={analyze} className={`${field} font-medium max-md:col-span-2`}>Update preview</button>
+        </div>
+      </details>
       {file.mappingProblem && <p role="alert" className="text-sm text-red-600">{file.mappingProblem}</p>}
       {file.needsMapping && (
         <p role="alert" className="text-sm text-red-600">
@@ -299,6 +304,6 @@ function ColumnSettings({
           them, then update the preview.
         </p>
       )}
-    </fieldset>
+    </div>
   );
 }

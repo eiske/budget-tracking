@@ -56,6 +56,7 @@ export type FilePreview = {
   formats: Formats;
   needsMapping: boolean;
   mappingProblem: string | null; // one column chosen for two fields
+  adjusted: boolean; // the settings differ from the detected ones
   errors: RowError[]; // only the first ones; errorCount has the total
   errorCount: number;
 };
@@ -80,6 +81,7 @@ type FileAnalysis = {
   formats: Formats;
   needsMapping: boolean;
   mappingProblem: string | null;
+  adjusted: boolean;
   candidates: Candidate[];
   errors: RowError[];
 };
@@ -114,7 +116,7 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
       text, fileName, fileKind: "ofx", headers: [],
       mapping: { date: null, amount: null, description: null, id: null },
       formats: { dateFormat: "YMD", decimal: ".", amountSign: "negative" },
-      needsMapping: false, mappingProblem: null, candidates: buildCandidates(rows), errors,
+      needsMapping: false, mappingProblem: null, adjusted: false, candidates: buildCandidates(rows), errors,
     };
   }
 
@@ -145,17 +147,21 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
   const sentDecimal = str(formData.get(p + "decimal"));
   const dateFormat = (["DMY", "MDY", "YMD"] as const).includes(sentDate as DateFormat) ? (sentDate as DateFormat) : guess.dateFormat;
   const decimal = ([".", ","] as const).includes(sentDecimal as DecimalSeparator) ? (sentDecimal as DecimalSeparator) : guess.decimal;
+  const guessedSign: AmountSign = needsMapping ? "negative" : detectAmountSign(table, mapping.amount!, decimal);
   const sentSign = str(formData.get(p + "amountSign"));
   const amountSign = (["negative", "positive"] as const).includes(sentSign as AmountSign)
     ? (sentSign as AmountSign)
-    : needsMapping ? "negative" : detectAmountSign(table, mapping.amount!, decimal);
+    : guessedSign;
   const formats: Formats = { dateFormat, decimal, amountSign };
+  const adjusted =
+    (["date", "amount", "description", "id"] as const).some((k) => mapping[k] !== detected[k]) ||
+    dateFormat !== guess.dateFormat || decimal !== guess.decimal || amountSign !== guessedSign;
 
   const problem = mappingProblem(mapping, table.headers);
   if (needsMapping || problem) {
     return {
       text, fileName, fileKind: "csv", headers: table.headers, mapping, formats,
-      needsMapping, mappingProblem: problem, candidates: [], errors: [],
+      needsMapping, mappingProblem: problem, adjusted, candidates: [], errors: [],
     };
   }
   const { rows, errors } = csvToRows(
@@ -165,7 +171,7 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
   );
   return {
     text, fileName, fileKind: "csv", headers: table.headers, mapping, formats,
-    needsMapping, mappingProblem: null, candidates: buildCandidates(rows), errors,
+    needsMapping, mappingProblem: null, adjusted, candidates: buildCandidates(rows), errors,
   };
 }
 
@@ -271,6 +277,7 @@ export async function analyzeImport(_prev: AnalyzeState, formData: FormData): Pr
         formats: f.formats,
         needsMapping: f.needsMapping,
         mappingProblem: f.mappingProblem,
+        adjusted: f.adjusted,
         errors: f.errors.slice(0, 50),
         errorCount: f.errors.length,
       })),

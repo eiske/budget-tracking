@@ -17,6 +17,9 @@ async function readFile(page: Page, files: string | Upload[]) {
 const summary = (page: Page) => page.locator("form:has(h2) p").first();
 const chosen = (page: Page, row: number, file = 0) => page.locator(`select[name="row_${file}_${row}"] option:checked`);
 
+const settings = (page: Page, file = 0) => page.locator("details").filter({ hasText: "Adjust columns and formats" }).nth(file);
+const openSettings = (page: Page, file = 0) => settings(page, file).locator("summary").click();
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("statement import", () => {
@@ -39,7 +42,9 @@ test.describe("statement import", () => {
     await readFile(page, "statement.csv");
     await expect(summary(page)).toContainText("12 rows read: 12 new");
 
-    // columns and formats were detected, nothing to fix by hand
+    // columns and formats were detected, nothing to fix by hand, so the settings stay closed
+    await expect(settings(page)).not.toHaveAttribute("open");
+    await expect(page.getByRole("button", { name: "Update preview" })).toBeHidden();
     await expect(page.locator('select[name="f0_map_date"] option:checked')).toHaveText("Data");
     await expect(page.locator('select[name="f0_map_description"] option:checked')).toHaveText("Descrição");
     await expect(page.locator('select[name="f0_map_id"] option:checked')).toHaveText("Identificador");
@@ -129,8 +134,9 @@ test.describe("statement import", () => {
     await expect(page.locator('select[name="row_1_0"]')).toHaveCount(0); // the repeated row has no choice
 
     // changing one file's settings keeps the other file in the preview
+    await openSettings(page, 1);
     await page.selectOption('select[name="f1_decimal"]', ",");
-    await page.getByRole("button", { name: "Update preview" }).nth(1).click();
+    await settings(page, 1).getByRole("button", { name: "Update preview" }).click();
     await expect(summary(page)).toContainText("4 rows read: 3 new, 1 repeated across the files");
 
     await page.getByRole("button", { name: "Import selected rows" }).click();
@@ -150,12 +156,14 @@ test.describe("statement import", () => {
     await expect(amount(2)).toHaveText("+R$9.90");
     await expect(chosen(page, 0)).toHaveText("Other");
 
-    // the setting can be changed by hand, both ways
+    // the setting can be changed by hand, both ways; it stays open while it differs from the detected one
+    await openSettings(page);
     for (const [value, first] of [["negative", "+R$1,045.90"], ["positive", "−R$1,045.90"]]) {
       await sign.selectOption(value);
       await page.getByRole("button", { name: "Update preview" }).click();
       await expect(amount(0)).toHaveText(first);
       await expect(sign).toHaveValue(value);
+      await expect(sign).toBeVisible({ visible: value === "negative" });
     }
 
     await page.getByRole("button", { name: "Import selected rows" }).click();
@@ -178,6 +186,7 @@ test.describe("statement import", () => {
   test("explains a column chosen for two fields, and recovers", async ({ page }) => {
     await readFile(page, [csv("columns.csv", ["date,title,amount", "2026-09-19,Loja Coluna,-15.00"])]);
     const update = page.getByRole("button", { name: "Update preview" });
+    await openSettings(page);
     await page.selectOption('select[name="f0_map_date"]', { label: "title" });
     await update.click();
     await expect(byText(page, '"title" is selected for both Date and Description. Choose a different column for each.')).toBeVisible();
@@ -195,6 +204,7 @@ test.describe("statement import", () => {
     await readFile(page, [csv("bad-dates.csv", ["date,title,amount", ...rows])]);
     await expect(summary(page)).toContainText("60 with problems");
     await expect(byText(page, "60 rows could not be read and will be left out")).toBeVisible();
+    await expect(settings(page)).toHaveAttribute("open"); // the columns or formats may be the cause
   });
 
   test("cancel discards the preview and saves nothing", async ({ page }) => {
