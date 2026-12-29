@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   analyzeImport,
   commitImport,
@@ -20,6 +20,12 @@ const field =
 const card = "flex flex-col gap-4 rounded-xl border border-hairline bg-surface p-5 max-md:p-4";
 
 export function ImportWizard({ categories }: { categories: Category[] }) {
+  // A new key remounts the wizard, which drops the chosen files and the preview.
+  const [attempt, setAttempt] = useState(0);
+  return <WizardSteps key={attempt} categories={categories} onCancel={() => setAttempt((n) => n + 1)} />;
+}
+
+function WizardSteps({ categories, onCancel }: { categories: Category[]; onCancel: () => void }) {
   const [analysis, analyze, analyzing] = useActionState<AnalyzeState, FormData>(analyzeImport, null);
   const [commitState, commit, committing] = useActionState<CommitState, FormData>(commitImport, null);
   const preview = analysis?.preview;
@@ -56,6 +62,7 @@ export function ImportWizard({ categories }: { categories: Category[] }) {
           commit={commit}
           committing={committing}
           commitError={commitState?.error}
+          onCancel={onCancel}
         />
       )}
     </div>
@@ -69,6 +76,7 @@ function PreviewForm({
   commit,
   committing,
   commitError,
+  onCancel,
 }: {
   preview: ImportPreview;
   categories: Category[];
@@ -76,6 +84,7 @@ function PreviewForm({
   commit: (formData: FormData) => void;
   committing: boolean;
   commitError?: string;
+  onCancel: () => void;
 }) {
   const fmt = (c: number) => formatCents(Math.abs(c), CURRENCY, LOCALE);
   const multi = preview.files.length > 1;
@@ -165,7 +174,7 @@ function PreviewForm({
                     <td className="whitespace-nowrap py-2 pr-3 max-md:col-start-1 max-md:row-start-2 max-md:p-0 max-md:text-ink-2">{r.date}</td>
                     {multi && <td className="max-w-40 truncate pr-3 text-muted max-md:col-start-2 max-md:row-start-2 max-md:pr-0" title={fileLabel(r.file)}>{fileLabel(r.file)}</td>}
                     <td className="pr-3 max-md:col-start-1 max-md:row-start-1 max-md:pr-0 max-md:font-medium max-md:wrap-anywhere">{r.description}</td>
-                    <td className={`whitespace-nowrap pr-3 text-right tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:pr-0 max-md:font-semibold ${r.kind === "income" ? "text-green-600" : ""}`}>
+                    <td className={`whitespace-nowrap pr-3 text-right tabular-nums align-middle md:align-middle max-md:col-start-2 max-md:row-start-1 max-md:pr-0 max-md:font-semibold ${r.kind === "income" ? "text-green-600" : ""}`}>
                       {r.kind === "income" ? "+" : "−"}{fmt(r.amountCents)}
                     </td>
                     <td className="py-1.5 max-md:col-span-2 max-md:row-start-3 max-md:pb-0">
@@ -202,6 +211,14 @@ function PreviewForm({
           className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50 max-md:w-full"
         >
           {committing ? "Importing…" : "Import selected rows"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={committing}
+          className="px-4 py-2 text-sm underline disabled:opacity-50 max-md:w-full cursor-pointer"
+        >
+          Cancel
         </button>
         {fresh === 0 && !needsMapping && preview.rows.length > 0 && (
           <span className="text-sm text-muted">Every row is already in the app.</span>
@@ -262,6 +279,14 @@ function ColumnSettings({
             {file.needsMapping && <option value="">Auto-detect</option>}
             <option value=".">Dot (1234.56)</option>
             <option value=",">Comma (1234,56)</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs max-md:col-span-2 max-md:min-w-0">
+          Amount sign
+          <select name={p + "amountSign"} defaultValue={file.needsMapping ? "" : file.formats.amountSign} className={`${field} max-md:w-full`}>
+            {file.needsMapping && <option value="">Auto-detect</option>}
+            <option value="negative">Negative = money out</option>
+            <option value="positive">Positive = money out (credit card)</option>
           </select>
         </label>
         {/* Submit buttons ahead of "Import", so pressing Enter re-reads instead of importing. */}

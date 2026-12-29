@@ -10,7 +10,7 @@ import {
   type CategoryLike,
   type RuleLike,
 } from "./categorize";
-import { csvToRows, detectFormats, detectMapping, parseCsvText, parseDate, parseSignedAmount } from "./csv";
+import { csvToRows, detectAmountSign, detectFormats, detectMapping, parseCsvText, parseDate, parseSignedAmount } from "./csv";
 import { resolveDecision } from "./decisions";
 import { DEFAULT_KEYWORDS } from "./default-keywords";
 import { looksLikeOfx, parseOfx } from "./ofx";
@@ -85,6 +85,24 @@ describe("detectFormats", () => {
   });
 });
 
+describe("detectAmountSign", () => {
+  const table = (headers: string[], ...amounts: string[]) => ({ headers, rows: amounts.map((a) => ["2026-10-01", "X", a]) });
+  const card = ["date", "title", "amount"];
+
+  it("reads a card bill (its columns, mostly positive amounts) as positive = money out", () => {
+    expect(detectAmountSign(table(card, "10,00", "1.234,56", "- 9,90"), 2, ",")).toBe("positive");
+  });
+  it("keeps the usual sign when the same columns hold mostly negative amounts, or a tie", () => {
+    expect(detectAmountSign(table(card, "-10,00", "-5,00", "9,90"), 2, ",")).toBe("negative");
+    expect(detectAmountSign(table(card, "-10,00", "9,90"), 2, ",")).toBe("negative");
+    expect(detectAmountSign(table(card), 2, ",")).toBe("negative");
+  });
+  it("never flips other layouts, even when every amount is positive", () => {
+    expect(detectAmountSign(table(["Data", "Descrição", "Valor"], "10,00", "20,00"), 2, ",")).toBe("negative");
+    expect(detectAmountSign(table(["date", "title", "amount", "id"], "10,00", "20,00"), 2, ",")).toBe("negative");
+  });
+});
+
 describe("parseDate", () => {
   it.each([
     ["01/10/2026", "DMY", "2026-10-01"],
@@ -139,7 +157,7 @@ describe("parseSignedAmount", () => {
 });
 
 describe("csvToRows", () => {
-  const formats = { dateFormat: "DMY", decimal: "." } as const;
+  const formats = { dateFormat: "DMY", decimal: ".", amountSign: "negative" } as const;
   const mapping = { date: 0, amount: 1, id: 2, description: 3 };
 
   it("converts good rows and reports bad ones with their line number", () => {
@@ -163,6 +181,12 @@ describe("csvToRows", () => {
     expect(errors[3].message).toMatch(/description/i);
   });
 
+  it("flips every sign when positive means money out", () => {
+    const table = { headers: ["date", "title", "amount"], rows: [["2026-10-01", "Shop", "1.234,56"], ["2026-10-02", "Refund", "- 9,90"]] };
+    const { rows } = csvToRows(table, { date: 0, description: 1, amount: 2, id: null }, { dateFormat: "YMD", decimal: ",", amountSign: "positive" });
+    expect(rows.map((r) => r.amountCents)).toEqual([-123456, 990]);
+  });
+
   it("tolerates short rows (missing cells) without throwing", () => {
     const { rows, errors } = csvToRows({ headers: ["a"], rows: [["01/10/2026"]] }, mapping, formats);
     expect(rows).toHaveLength(0);
@@ -174,13 +198,13 @@ describe("end to end on a bank-shaped export", () => {
   const table = parseCsvText(SAMPLE);
   const m = detectMapping(table.headers);
   const mapping = { date: m.date!, amount: m.amount!, description: m.description!, id: m.id };
-  const formats = detectFormats(table.rows, mapping);
+  const formats = { ...detectFormats(table.rows, mapping), amountSign: detectAmountSign(table, mapping.amount, ".") };
   const { rows, errors } = csvToRows(table, mapping, formats);
   const candidates = buildCandidates(rows);
 
   it("auto-detects columns and formats", () => {
     expect(mapping).toEqual({ date: 0, amount: 1, id: 2, description: 3 });
-    expect(formats).toEqual({ dateFormat: "DMY", decimal: "." });
+    expect(formats).toEqual({ dateFormat: "DMY", decimal: ".", amountSign: "negative" });
     expect(errors).toEqual([]);
   });
 

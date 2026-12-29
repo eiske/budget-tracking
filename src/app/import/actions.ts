@@ -13,7 +13,7 @@ import {
   suggestFromHistory,
   suggestFromKeywords,
 } from "@/lib/import/categorize";
-import { csvToRows, detectFormats, detectMapping, parseCsvText, type DetectedMapping } from "@/lib/import/csv";
+import { csvToRows, detectAmountSign, detectFormats, detectMapping, parseCsvText, type DetectedMapping } from "@/lib/import/csv";
 import { resolveDecision } from "@/lib/import/decisions";
 import { looksLikeOfx, parseOfx } from "@/lib/import/ofx";
 import {
@@ -21,6 +21,7 @@ import {
   MAX_FILES,
   MAX_ROWS,
   MAX_TOTAL_BYTES,
+  type AmountSign,
   type Candidate,
   type DateFormat,
   type DecimalSeparator,
@@ -108,7 +109,7 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
     return {
       text, fileName, fileKind: "ofx", headers: [],
       mapping: { date: null, amount: null, description: null, id: null },
-      formats: { dateFormat: "YMD", decimal: "." },
+      formats: { dateFormat: "YMD", decimal: ".", amountSign: "negative" },
       needsMapping: false, candidates: buildCandidates(rows), errors,
     };
   }
@@ -134,13 +135,17 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
 
   const needsMapping = mapping.date === null || mapping.amount === null || mapping.description === null;
   const guess = needsMapping
-    ? ({ dateFormat: "DMY", decimal: "." } as Formats)
+    ? ({ dateFormat: "DMY", decimal: "." } as const)
     : detectFormats(table.rows, { date: mapping.date!, amount: mapping.amount! });
   const sentDate = str(formData.get(p + "dateFormat"));
   const sentDecimal = str(formData.get(p + "decimal"));
   const dateFormat = (["DMY", "MDY", "YMD"] as const).includes(sentDate as DateFormat) ? (sentDate as DateFormat) : guess.dateFormat;
   const decimal = ([".", ","] as const).includes(sentDecimal as DecimalSeparator) ? (sentDecimal as DecimalSeparator) : guess.decimal;
-  const formats: Formats = { dateFormat, decimal };
+  const sentSign = str(formData.get(p + "amountSign"));
+  const amountSign = (["negative", "positive"] as const).includes(sentSign as AmountSign)
+    ? (sentSign as AmountSign)
+    : needsMapping ? "negative" : detectAmountSign(table, mapping.amount!, decimal);
+  const formats: Formats = { dateFormat, decimal, amountSign };
 
   if (needsMapping) {
     return { text, fileName, fileKind: "csv", headers: table.headers, mapping, formats, needsMapping, candidates: [], errors: [] };

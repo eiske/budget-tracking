@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 import { isValidDate } from "../domain/dates";
 import { normalizeText } from "./categorize";
-import type { ColumnMapping, DateFormat, DecimalSeparator, Formats, RawRow, RowError } from "./types";
+import type { AmountSign, ColumnMapping, DateFormat, DecimalSeparator, Formats, RawRow, RowError } from "./types";
 
 export type CsvTable = { headers: string[]; rows: string[][] };
 
@@ -45,7 +45,7 @@ export function detectMapping(headers: string[]): DetectedMapping {
 // ---- format detection --------------------------------------------------------------------
 
 /** Suggests date and decimal formats from the data. Only a suggestion: the user can override. */
-export function detectFormats(rows: string[][], mapping: Pick<ColumnMapping, "date" | "amount">): Formats {
+export function detectFormats(rows: string[][], mapping: Pick<ColumnMapping, "date" | "amount">): Omit<Formats, "amountSign"> {
   const sample = rows.slice(0, 200);
 
   let dateFormat: DateFormat = "DMY"; // Brazilian default when the data cannot tell
@@ -74,6 +74,27 @@ export function detectFormats(rows: string[][], mapping: Pick<ColumnMapping, "da
   const decimal: DecimalSeparator = commaStyle > dotStyle ? "," : ".";
 
   return { dateFormat, decimal };
+}
+
+const CARD_BILL_HEADERS = ["date", "title", "amount"]; // Nubank credit card export
+
+/**
+ * Card bills list purchases as positive amounts. Both signals are required, the bill's exact columns
+ * and mostly positive amounts, so an account statement is never flipped by mistake.
+ */
+export function detectAmountSign(table: CsvTable, amountColumn: number, decimal: DecimalSeparator): AmountSign {
+  const names = table.headers.map(normalizeText);
+  if (names.length !== CARD_BILL_HEADERS.length || CARD_BILL_HEADERS.some((h, i) => names[i] !== h)) return "negative";
+
+  let positive = 0;
+  let negative = 0;
+  for (const row of table.rows) {
+    const cents = parseSignedAmount(row[amountColumn] ?? "", decimal);
+    if (cents === null || cents === 0) continue;
+    if (cents > 0) positive++;
+    else negative++;
+  }
+  return positive > negative ? "positive" : "negative";
 }
 
 // ---- value parsing -----------------------------------------------------------------------
@@ -119,7 +140,7 @@ export function parseSignedAmount(raw: string, decimal: DecimalSeparator): numbe
 
 // ---- table -> rows -----------------------------------------------------------------------
 
-/** Applies a mapping to every data row. Bad rows become errors; good rows are kept. */
+/** Applies a mapping to every data row. Bad rows become errors; good rows are kept, negative = money out. */
 export function csvToRows(
   table: CsvTable,
   mapping: ColumnMapping,
@@ -135,9 +156,10 @@ export function csvToRows(
     const date = parseDate(cell(mapping.date), formats.dateFormat);
     if (!date) return void errors.push({ line, message: `Invalid date "${cell(mapping.date)}"` });
 
-    const amountCents = parseSignedAmount(cell(mapping.amount), formats.decimal);
-    if (amountCents === null) return void errors.push({ line, message: `Invalid amount "${cell(mapping.amount)}"` });
-    if (amountCents === 0) return void errors.push({ line, message: "Amount is zero" });
+    const parsedCents = parseSignedAmount(cell(mapping.amount), formats.decimal);
+    if (parsedCents === null) return void errors.push({ line, message: `Invalid amount "${cell(mapping.amount)}"` });
+    if (parsedCents === 0) return void errors.push({ line, message: "Amount is zero" });
+    const amountCents = formats.amountSign === "positive" ? -parsedCents : parsedCents;
 
     const description = cell(mapping.description);
     if (!description) return void errors.push({ line, message: "Missing description" });

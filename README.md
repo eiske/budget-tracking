@@ -54,6 +54,8 @@ that does not exist in a short month uses the last day (31 becomes 30 or 28). Th
 **Importing a statement.** Open *Import*, choose a CSV or OFX file and review the rows before anything is saved.
 
 - Columns, date format and decimal separator are detected from the file; you can correct them and update the preview.
+- Credit card bills list purchases as positive amounts. Nubank bills are detected; for other banks, set *Amount sign*
+  to *Positive = money out* and update the preview.
 - Each row has a suggested category. The first of these that matches is used:
   1. your keyword rules (page *Rules*; matching ignores case and accents and the longest keyword wins);
   2. the category you last used for the same description (*Other* / *Other income* do not count);

@@ -45,6 +45,7 @@ test.describe("statement import", () => {
     await expect(page.locator('select[name="f0_map_id"] option:checked')).toHaveText("Identificador");
     await expect(page.locator('select[name="f0_dateFormat"]')).toHaveValue("DMY");
     await expect(page.locator('select[name="f0_decimal"]')).toHaveValue(".");
+    await expect(page.locator('select[name="f0_amountSign"]')).toHaveValue("negative");
 
     // long bank descriptions are shortened: no CNPJ or account details on screen
     const table = page.locator("tbody");
@@ -137,6 +138,47 @@ test.describe("statement import", () => {
     expect(importedCount()).toBe(before + 3);
     expect(query<{ a: number }>("select amount_cents a from transactions where description = 'FARMACIA BOA'")[0].a).toBe(1290);
     expect(query("select 1 from transactions where description = 'CINEMA SHOPPING'")).toHaveLength(1);
+  });
+
+  test("reads card bill purchases as spending, and lets the sign be corrected", async ({ page }) => {
+    const bill = csv("bill.csv", ["date,title,amount", '2026-09-12,Loja Fatura,"1.045,90"', '2026-09-13,Bazar Fatura,"20,00"', '2026-09-14,Estorno Fatura,"- 9,90"']);
+    await readFile(page, [bill]);
+    const sign = page.locator('select[name="f0_amountSign"]');
+    const amount = (row: number) => page.locator("tbody tr").nth(row).locator("td").nth(2);
+    await expect(sign).toHaveValue("positive");
+    await expect(amount(0)).toHaveText("−R$1,045.90");
+    await expect(amount(2)).toHaveText("+R$9.90");
+    await expect(chosen(page, 0)).toHaveText("Other");
+
+    // the setting can be changed by hand, both ways
+    for (const [value, first] of [["negative", "+R$1,045.90"], ["positive", "−R$1,045.90"]]) {
+      await sign.selectOption(value);
+      await page.getByRole("button", { name: "Update preview" }).click();
+      await expect(amount(0)).toHaveText(first);
+      await expect(sign).toHaveValue(value);
+    }
+
+    await page.getByRole("button", { name: "Import selected rows" }).click();
+    await expect(page.getByRole("status")).toContainText("Imported 3 transactions");
+    const kinds = query<{ d: string; k: string }>(
+      "select t.description d, c.kind k from transactions t join categories c on c.id = t.category_id where t.description like '% Fatura' order by t.date",
+    );
+    expect(kinds.map((r) => r.k)).toEqual(["expense", "expense", "income"]);
+  });
+
+  test("cancel discards the preview and saves nothing", async ({ page }) => {
+    const before = importedCount();
+    const files = [csv("cancel.csv", ["date,title,amount", "2026-09-15,Loja Cancelada,-15.00"])];
+    await readFile(page, files);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("heading", { name: /2\. Review/ })).toHaveCount(0);
+    await expect(page.locator('input[type="file"]')).toHaveValue("");
+    expect(importedCount()).toBe(before);
+
+    // the page is ready for another file without reloading
+    await page.setInputFiles('input[type="file"]', files);
+    await page.getByRole("button", { name: "Read files" }).click();
+    await expect(summary(page)).toContainText("1 rows read: 1 new");
   });
 
   test("remembers the category chosen for a description", async ({ page }) => {

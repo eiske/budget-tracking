@@ -14,7 +14,9 @@ export type ColumnMapping = { date: number; amount: number; description: number;
 
 export type DateFormat = "DMY" | "MDY" | "YMD";
 export type DecimalSeparator = "." | ",";
-export type Formats = { dateFormat: DateFormat; decimal: DecimalSeparator };
+/** Which sign means money out: "negative" in account statements, "positive" in credit card bills. */
+export type AmountSign = "negative" | "positive";
+export type Formats = { dateFormat: DateFormat; decimal: DecimalSeparator; amountSign: AmountSign };
 
 export type Candidate = {
   /** Position among parsed rows. Stable for the same file + settings, so a form can refer to it. */
