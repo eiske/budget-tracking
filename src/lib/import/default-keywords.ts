@@ -3,6 +3,7 @@ export type KeywordGroup = { category: string; kind: "expense" | "income"; keywo
 /**
  * Common merchants in Brazil, grouped by seeded category name. Matched as whole words, longest first.
  * Write keywords in lowercase, without accents or punctuation ("McDonald's" -> "mcdonald s").
+ * Banks cut or join names, so add those spellings too ("crunchyro", "youtubepremium").
  * Leave out words that are ambiguous on their own, such as "mercado" (Mercado Pago) or "claro".
  */
 export const DEFAULT_KEYWORDS: KeywordGroup[] = [
@@ -32,7 +33,7 @@ export const DEFAULT_KEYWORDS: KeywordGroup[] = [
       "uber", "uberrides", "99app", "99pop", "99 tecnologia", "cabify", "buser", "clickbus", "posto",
       "combustivel", "combustiveis", "shell box", "sem parar", "conectcar", "veloe", "pedagio", "estacionamento",
       "estapar", "metro", "cptm", "sptrans", "bilhete unico", "latam", "gol linhas aereas", "azul linhas aereas",
-      "localiza", "movida",
+      "localiza", "movida", "nutag", "yelum", "yelumseg",
     ],
   },
   {
@@ -71,7 +72,8 @@ export const DEFAULT_KEYWORDS: KeywordGroup[] = [
     category: "Subscriptions",
     kind: "expense",
     keywords: [
-      "netflix", "spotify", "deezer", "disney plus", "hbo max", "globoplay", "paramount plus", "crunchyroll",
+      "netflix", "spotify", "deezer", "disney plus", "hbo max", "globoplay", "paramount", "crunchyroll",
+      "crunchyro", "amazonprimebr", "youtubepremium", "diario catarinense",
       "amazon prime", "prime video", "youtube premium", "google one", "icloud", "apple com bill", "chatgpt",
       "openai", "claude ai", "github",
     ],

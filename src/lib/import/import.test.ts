@@ -365,6 +365,14 @@ describe("suggestions from built-in keywords", () => {
     expect(suggest("EMPRESA XPTO SALÁRIO", "income")).toBe("Salary");
   });
 
+  it("recognizes names as card bills cut or join them", () => {
+    for (const name of ["Paramount+", "Amazonprimebr", "Ebn*Crunchyro", "Ebn *Crunchyroll", "Google Youtubepremium", "Diario Catarinense"]) {
+      expect(suggest(name)).toBe("Subscriptions");
+    }
+    expect(suggest("NuTag*ABC1D23")).toBe("Transport");
+    expect(suggest("Yelumseg Parc2")).toBe("Transport");
+  });
+
   it("matches whole words only", () => {
     expect(suggest("Pix - POSTO TESTE")).toBe("Transport");
     expect(suggest("Pagamento de imposto")).toBe("Taxes");
