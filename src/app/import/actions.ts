@@ -14,7 +14,7 @@ import {
   suggestFromHistory,
   suggestFromKeywords,
 } from "@/lib/import/categorize";
-import { csvToRows, detectAmountSign, detectFormats, detectMapping, parseCsvText, type DetectedMapping } from "@/lib/import/csv";
+import { csvToRows, detectAmountSign, detectFormats, detectMapping, mappingProblem, parseCsvText, type DetectedMapping } from "@/lib/import/csv";
 import { resolveDecision } from "@/lib/import/decisions";
 import { looksLikeOfx, parseOfx } from "@/lib/import/ofx";
 import {
@@ -55,7 +55,9 @@ export type FilePreview = {
   mapping: DetectedMapping;
   formats: Formats;
   needsMapping: boolean;
-  errors: RowError[];
+  mappingProblem: string | null; // one column chosen for two fields
+  errors: RowError[]; // only the first ones; errorCount has the total
+  errorCount: number;
 };
 
 export type ImportPreview = {
@@ -77,6 +79,7 @@ type FileAnalysis = {
   mapping: DetectedMapping;
   formats: Formats;
   needsMapping: boolean;
+  mappingProblem: string | null;
   candidates: Candidate[];
   errors: RowError[];
 };
@@ -111,7 +114,7 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
       text, fileName, fileKind: "ofx", headers: [],
       mapping: { date: null, amount: null, description: null, id: null },
       formats: { dateFormat: "YMD", decimal: ".", amountSign: "negative" },
-      needsMapping: false, candidates: buildCandidates(rows), errors,
+      needsMapping: false, mappingProblem: null, candidates: buildCandidates(rows), errors,
     };
   }
 
@@ -148,15 +151,22 @@ function analyzeFile(text: string, fileName: string, formData: FormData, p: stri
     : needsMapping ? "negative" : detectAmountSign(table, mapping.amount!, decimal);
   const formats: Formats = { dateFormat, decimal, amountSign };
 
-  if (needsMapping) {
-    return { text, fileName, fileKind: "csv", headers: table.headers, mapping, formats, needsMapping, candidates: [], errors: [] };
+  const problem = mappingProblem(mapping, table.headers);
+  if (needsMapping || problem) {
+    return {
+      text, fileName, fileKind: "csv", headers: table.headers, mapping, formats,
+      needsMapping, mappingProblem: problem, candidates: [], errors: [],
+    };
   }
   const { rows, errors } = csvToRows(
     table,
     { date: mapping.date!, amount: mapping.amount!, description: mapping.description!, id: mapping.id },
     formats,
   );
-  return { text, fileName, fileKind: "csv", headers: table.headers, mapping, formats, needsMapping, candidates: buildCandidates(rows), errors };
+  return {
+    text, fileName, fileKind: "csv", headers: table.headers, mapping, formats,
+    needsMapping, mappingProblem: null, candidates: buildCandidates(rows), errors,
+  };
 }
 
 async function analyze(formData: FormData): Promise<Analysis> {
@@ -260,7 +270,9 @@ export async function analyzeImport(_prev: AnalyzeState, formData: FormData): Pr
         mapping: f.mapping,
         formats: f.formats,
         needsMapping: f.needsMapping,
+        mappingProblem: f.mappingProblem,
         errors: f.errors.slice(0, 50),
+        errorCount: f.errors.length,
       })),
       rows,
     },
@@ -277,6 +289,8 @@ export async function commitImport(_prev: CommitState, formData: FormData): Prom
   const a = await analyze(formData);
   if (!a.ok) return { error: a.error };
   if (a.files.some((f) => f.needsMapping)) return { error: "Choose the date, amount and description columns first." };
+  const problem = a.files.find((f) => f.mappingProblem)?.mappingProblem;
+  if (problem) return { error: problem };
 
   const categories = listCategories();
   const all = allCandidates(a.files);

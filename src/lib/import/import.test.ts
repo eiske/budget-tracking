@@ -11,7 +11,7 @@ import {
   type CategoryLike,
   type RuleLike,
 } from "./categorize";
-import { csvToRows, detectAmountSign, detectFormats, detectMapping, parseCsvText, parseDate, parseSignedAmount } from "./csv";
+import { csvToRows, detectAmountSign, detectFormats, detectMapping, mappingProblem, parseCsvText, parseDate, parseSignedAmount } from "./csv";
 import { resolveDecision } from "./decisions";
 import { DEFAULT_KEYWORDS } from "./default-keywords";
 import { looksLikeOfx, parseOfx } from "./ofx";
@@ -62,6 +62,21 @@ describe("detectMapping", () => {
     const m = detectMapping(["Data", "Valor", "Descrição"]);
     const used = Object.values(m).filter((v) => v !== null);
     expect(new Set(used).size).toBe(used.length);
+  });
+});
+
+describe("mappingProblem", () => {
+  const headers = ["date", "title", "amount"];
+  it("accepts a different column for each field", () => {
+    expect(mappingProblem({ date: 0, description: 1, amount: 2, id: null }, headers)).toBeNull();
+    expect(mappingProblem({ date: null, description: null, amount: 2, id: null }, headers)).toBeNull();
+  });
+  it("names the column and both fields when one is chosen twice", () => {
+    expect(mappingProblem({ date: 1, description: 1, amount: 2, id: null }, headers)).toBe(
+      '"title" is selected for both Date and Description. Choose a different column for each.',
+    );
+    expect(mappingProblem({ date: 0, description: 1, amount: 2, id: 1 }, headers)).toMatch(/both Description and Unique id/);
+    expect(mappingProblem({ date: 0, description: 1, amount: 0, id: null }, ["", "b"])).toMatch(/^"Column 1" is selected/);
   });
 });
 

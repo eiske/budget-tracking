@@ -42,6 +42,24 @@ export function detectMapping(headers: string[]): DetectedMapping {
   return { date, amount, description, id };
 }
 
+const FIELD_LABELS = [["date", "Date"], ["amount", "Amount"], ["description", "Description"], ["id", "Unique id"]] as const;
+
+/** A message when one column is chosen for two fields, or null. */
+export function mappingProblem(mapping: DetectedMapping, headers: string[]): string | null {
+  const labels = new Map<number, string>();
+  for (const [field, label] of FIELD_LABELS) {
+    const column = mapping[field];
+    if (column === null) continue;
+    const other = labels.get(column);
+    if (other) {
+      const name = headers[column] || `Column ${column + 1}`;
+      return `"${name}" is selected for both ${other} and ${label}. Choose a different column for each.`;
+    }
+    labels.set(column, label);
+  }
+  return null;
+}
+
 // ---- format detection --------------------------------------------------------------------
 
 /** Suggests date and decimal formats from the data. Only a suggestion: the user can override. */

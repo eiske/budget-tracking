@@ -175,6 +175,28 @@ test.describe("statement import", () => {
     expect(query("select 1 from transactions where description = 'Pagamento recebido'")).toHaveLength(0);
   });
 
+  test("explains a column chosen for two fields, and recovers", async ({ page }) => {
+    await readFile(page, [csv("columns.csv", ["date,title,amount", "2026-09-19,Loja Coluna,-15.00"])]);
+    const update = page.getByRole("button", { name: "Update preview" });
+    await page.selectOption('select[name="f0_map_date"]', { label: "title" });
+    await update.click();
+    await expect(byText(page, '"title" is selected for both Date and Description. Choose a different column for each.')).toBeVisible();
+    await expect(byText(page, /could not be read/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Import selected rows" })).toBeDisabled();
+
+    await page.selectOption('select[name="f0_map_date"]', { label: "date" });
+    await update.click();
+    await expect(summary(page)).toContainText("1 rows read: 1 new");
+    await expect(byText(page, /is selected for both/)).toHaveCount(0);
+  });
+
+  test("counts every row that could not be read, not only the listed ones", async ({ page }) => {
+    const rows = Array.from({ length: 60 }, (_, i) => `not a date,Loja ${i},-1.00`);
+    await readFile(page, [csv("bad-dates.csv", ["date,title,amount", ...rows])]);
+    await expect(summary(page)).toContainText("60 with problems");
+    await expect(byText(page, "60 rows could not be read and will be left out")).toBeVisible();
+  });
+
   test("cancel discards the preview and saves nothing", async ({ page }) => {
     const before = importedCount();
     const files = [csv("cancel.csv", ["date,title,amount", "2026-09-15,Loja Cancelada,-15.00"])];

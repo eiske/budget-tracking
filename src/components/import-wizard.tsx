@@ -91,8 +91,8 @@ function PreviewForm({
   const fresh = preview.rows.filter((r) => r.status === "new").length;
   const existing = preview.rows.filter((r) => r.status === "exists").length;
   const repeated = preview.rows.filter((r) => r.status === "duplicate").length;
-  const errorCount = preview.files.reduce((n, f) => n + f.errors.length, 0);
-  const needsMapping = preview.files.some((f) => f.needsMapping);
+  const errorCount = preview.files.reduce((n, f) => n + f.errorCount, 0);
+  const needsMapping = preview.files.some((f) => f.needsMapping || f.mappingProblem);
   const expenseCats = categories.filter((c) => c.kind === "expense");
   const incomeCats = categories.filter((c) => c.kind === "income");
   const fileLabel = (i: number) => preview.files[i].fileName || `File ${i + 1}`;
@@ -171,9 +171,9 @@ function PreviewForm({
               <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
                 {preview.rows.map((r) => (
                   <tr key={`${r.file}-${r.index}`} className="border-b border-hairline align-top max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:rounded-xl max-md:border max-md:border-hairline max-md:bg-surface max-md:p-4">
-                    <td className="whitespace-nowrap py-2 pr-3 max-md:col-start-1 max-md:row-start-2 max-md:p-0 max-md:text-ink-2">{r.date}</td>
+                    <td className="whitespace-nowrap py-2 pr-3 max-md:col-start-1 align-middle max-md:row-start-2 max-md:p-0 max-md:text-ink-2">{r.date}</td>
                     {multi && <td className="max-w-40 truncate pr-3 text-muted max-md:col-start-2 max-md:row-start-2 max-md:pr-0" title={fileLabel(r.file)}>{fileLabel(r.file)}</td>}
-                    <td className="pr-3 max-md:col-start-1 max-md:row-start-1 max-md:pr-0 max-md:font-medium max-md:wrap-anywhere">{r.description}</td>
+                    <td className="pr-3 max-md:col-start-1 align-middle max-md:row-start-1 max-md:pr-0 max-md:font-medium max-md:wrap-anywhere">{r.description}</td>
                     <td className={`whitespace-nowrap pr-3 text-right tabular-nums align-middle md:align-middle max-md:col-start-2 max-md:row-start-1 max-md:pr-0 max-md:font-semibold ${r.kind === "income" ? "text-green-600" : ""}`}>
                       {r.kind === "income" ? "+" : "−"}{fmt(r.amountCents)}
                     </td>
@@ -292,6 +292,7 @@ function ColumnSettings({
         {/* Submit buttons ahead of "Import", so pressing Enter re-reads instead of importing. */}
         <button type="submit" formAction={analyze} className={`${field} font-medium max-md:col-span-2`}>Update preview</button>
       </div>
+      {file.mappingProblem && <p role="alert" className="text-sm text-red-600">{file.mappingProblem}</p>}
       {file.needsMapping && (
         <p role="alert" className="text-sm text-red-600">
           Could not tell which columns hold the date, amount and description{title ? ` in ${title}` : ""}. Choose
