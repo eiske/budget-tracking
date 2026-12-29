@@ -13,7 +13,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const input =
-  "rounded-md border border-neutral-300 bg-transparent px-2 py-1.5 text-sm dark:border-neutral-700";
+  "rounded-md border border-neutral-300 bg-transparent px-2 py-1.5 text-sm max-md:w-full max-md:min-w-0 dark:border-neutral-700";
 
 export default async function TransactionsPage({ searchParams }: { searchParams: SearchParams }) {
   await connection(); // sync SQLite driver: keep queries out of prerendering
@@ -40,18 +40,18 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <h1 className="text-xl font-semibold">Transactions</h1>
         <Link
           href="/transactions/new"
-          className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background"
+          className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
           Add transaction
         </Link>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs">
+      <form method="get" className="flex flex-wrap items-end gap-3 max-md:grid max-md:grid-cols-2">
+        <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
           Month
           <input type="month" name="month" defaultValue={month} className={input} />
         </label>
-        <label className="flex flex-col gap-1 text-xs">
+        <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
           Category
           <select name="category" defaultValue={categoryId ?? ""} className={input}>
             <option value="">All</option>
@@ -67,24 +67,24 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             </optgroup>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs">
+        <label className="flex flex-col gap-1 text-xs max-md:col-span-2">
           Search
           <input type="search" name="q" defaultValue={q ?? ""} placeholder="Description" className={input} />
         </label>
         <button type="submit" className={`${input} cursor-pointer font-medium transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800`}>Apply</button>
-        <Link href="/transactions" className="py-1.5 text-sm underline">Reset</Link>
+        <Link href="/transactions" className="py-1.5 text-sm underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:justify-center">Reset</Link>
       </form>
 
-      <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-        <div>
+      <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm max-md:flex-col max-md:gap-y-1">
+        <div className="max-md:flex max-md:items-baseline max-md:justify-between">
           <dt className="text-neutral-500">Expenses</dt>
           <dd className="text-lg font-semibold">{fmt(totals.expenseCents)}</dd>
         </div>
-        <div>
+        <div className="max-md:flex max-md:items-baseline max-md:justify-between">
           <dt className="text-neutral-500">Income</dt>
           <dd className="text-lg font-semibold">{fmt(totals.incomeCents)}</dd>
         </div>
-        <div>
+        <div className="max-md:flex max-md:items-baseline max-md:justify-between">
           <dt className="text-neutral-500">Net</dt>
           <dd className="text-lg font-semibold">{fmt(totals.incomeCents - totals.expenseCents)}</dd>
         </div>
@@ -94,8 +94,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <p className="text-sm text-neutral-500">No transactions match these filters.</p>
       ) : (
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-sm">
-          <thead>
+        <table className="w-full text-sm max-md:block md:min-w-[34rem]">
+          <thead className="max-md:sr-only">
             <tr className="border-b border-neutral-200 text-left text-neutral-500 dark:border-neutral-800">
               <th className="py-2 font-medium">Date</th>
               <th className="font-medium">Description</th>
@@ -104,13 +104,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
               <th />
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
             {rows.map((t) => {
               const isIncome = t.categoryKind === "income";
               return (
-                <tr key={t.id} className="border-b border-neutral-100 dark:border-neutral-900">
-                  <td className="py-2 whitespace-nowrap">{t.date}</td>
-                  <td>
+                <tr key={t.id} className="border-b border-neutral-100 dark:border-neutral-900 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:rounded-xl max-md:border max-md:border-hairline max-md:bg-surface max-md:p-4 max-md:dark:border-hairline">
+                  <td className="py-2 whitespace-nowrap max-md:col-start-2 max-md:row-start-2 max-md:py-0 max-md:text-right max-md:text-ink-2">{t.date}</td>
+                  <td className="max-md:col-start-1 max-md:row-start-1 max-md:font-medium max-md:wrap-anywhere">
                     {t.description}
                     {t.installmentGroupId && (
                       <span
@@ -130,7 +130,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                       </span>
                     )}
                   </td>
-                  <td>
+                  <td className="max-md:col-start-1 max-md:row-start-2 max-md:text-ink-2">
                     <span className="inline-flex items-center gap-2">
                       <span
                         aria-hidden
@@ -141,13 +141,13 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                     </span>
                   </td>
                   <td
-                    className={`text-right tabular-nums ${isIncome ? "text-green-600" : ""}`}
+                    className={`text-right tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:font-semibold ${isIncome ? "text-green-600" : ""}`}
                   >
                     {isIncome ? "+" : "−"}
                     {fmt(t.amountCents)}
                   </td>
-                  <td className="flex justify-end gap-4 py-2">
-                    <Link href={`/transactions/${t.id}/edit`} className="underline">Edit</Link>
+                  <td className="flex justify-end gap-4 py-2 max-md:col-span-2 max-md:-mr-2 max-md:-mb-2 max-md:gap-2 max-md:py-0">
+                    <Link href={`/transactions/${t.id}/edit`} className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2">Edit</Link>
                     <DeleteButton id={t.id} action={deleteTransaction} label={t.description} />
                     {t.installmentGroupId && (
                       <DeleteButton

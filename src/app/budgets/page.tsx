@@ -45,13 +45,13 @@ async function Budgets({ searchParams }: { searchParams: SearchParams }) {
         <MonthNav basePath="/budgets" month={month} nowMonth={nowMonth} allowFuture />
       </div>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-surface p-5">
+      <section className="flex flex-col gap-3 rounded-xl border border-hairline bg-surface p-5 max-md:p-4">
         <h2 className="font-semibold">Set a budget for {monthLabel(month, LOCALE)}</h2>
         <p className="text-sm text-muted">Saving a category that already has a budget replaces its limit.</p>
         <BudgetForm action={saveBudget.bind(null, month)} categories={listExpenseCategories()} />
       </section>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-hairline bg-surface p-5">
+      <section className="flex flex-col gap-4 rounded-xl border border-hairline bg-surface p-5 max-md:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold">
             Budgets

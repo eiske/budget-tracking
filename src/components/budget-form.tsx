@@ -22,7 +22,7 @@ export function BudgetForm({
   return (
     // key changes after each successful save, which remounts the form and clears its fields
     <form key={state?.savedAt ?? "new"} action={formAction} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3 max-md:flex-col max-md:items-stretch">
         <label className="flex flex-col gap-1 text-sm">
           Category
           <select name="categoryId" defaultValue={v?.categoryId ?? ""} required className={field}>
@@ -40,7 +40,7 @@ export function BudgetForm({
             placeholder="0.00"
             defaultValue={v?.amount ?? ""}
             required
-            className={`${field} w-36`}
+            className={`${field} md:w-36`}
           />
         </label>
         <button

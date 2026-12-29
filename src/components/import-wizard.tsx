@@ -17,7 +17,7 @@ type Category = { id: number; name: string; kind: "expense" | "income" };
 
 const field =
   "rounded-md border border-neutral-300 bg-transparent px-2 py-1.5 text-sm dark:border-neutral-700";
-const card = "flex flex-col gap-4 rounded-xl border border-hairline bg-surface p-5";
+const card = "flex flex-col gap-4 rounded-xl border border-hairline bg-surface p-5 max-md:p-4";
 
 export function ImportWizard({ categories }: { categories: Category[] }) {
   const [analysis, analyze, analyzing] = useActionState<AnalyzeState, FormData>(analyzeImport, null);
@@ -29,17 +29,17 @@ export function ImportWizard({ categories }: { categories: Category[] }) {
       <form action={analyze} className={card}>
         <label className="flex flex-col gap-2 text-sm">
           <span className="font-semibold">1. Choose statement files</span>
-          <input type="file" name="file" accept=".csv,.ofx,.qfx,.txt,text/csv" multiple required className="text-sm" />
+          <input type="file" name="file" accept=".csv,.ofx,.qfx,.txt,text/csv" multiple required className="text-sm max-md:file:mr-3 max-md:file:min-h-11 max-md:file:rounded-md max-md:file:border max-md:file:border-hairline max-md:file:px-3" />
           <span className="text-xs text-muted">
             CSV or OFX, one or more at a time (up to 10 files, 1.5 MB each). Files are read by this app only; nothing
             is uploaded elsewhere.
           </span>
         </label>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-md:flex-wrap">
           <button
             type="submit"
             disabled={analyzing}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50 max-md:w-full"
           >
             {analyzing ? "Reading…" : "Read files"}
           </button>
@@ -149,8 +149,8 @@ function PreviewForm({
             investments or credit-card bill payments.
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm">
-              <thead>
+            <table className="w-full text-sm max-md:block md:min-w-[40rem]">
+              <thead className="max-md:sr-only">
                 <tr className="border-b border-hairline text-left text-muted">
                   <th className="py-2 font-medium">Date</th>
                   {multi && <th className="font-medium">File</th>}
@@ -159,21 +159,21 @@ function PreviewForm({
                   <th className="font-medium">Category</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
                 {preview.rows.map((r) => (
-                  <tr key={`${r.file}-${r.index}`} className="border-b border-hairline align-top">
-                    <td className="whitespace-nowrap py-2 pr-3">{r.date}</td>
-                    {multi && <td className="max-w-40 truncate pr-3 text-muted" title={fileLabel(r.file)}>{fileLabel(r.file)}</td>}
-                    <td className="pr-3">{r.description}</td>
-                    <td className={`whitespace-nowrap pr-3 text-right tabular-nums ${r.kind === "income" ? "text-green-600" : ""}`}>
+                  <tr key={`${r.file}-${r.index}`} className="border-b border-hairline align-top max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:rounded-xl max-md:border max-md:border-hairline max-md:bg-surface max-md:p-4">
+                    <td className="whitespace-nowrap py-2 pr-3 max-md:col-start-1 max-md:row-start-2 max-md:p-0 max-md:text-ink-2">{r.date}</td>
+                    {multi && <td className="max-w-40 truncate pr-3 text-muted max-md:col-start-2 max-md:row-start-2 max-md:pr-0" title={fileLabel(r.file)}>{fileLabel(r.file)}</td>}
+                    <td className="pr-3 max-md:col-start-1 max-md:row-start-1 max-md:pr-0 max-md:font-medium max-md:wrap-anywhere">{r.description}</td>
+                    <td className={`whitespace-nowrap pr-3 text-right tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:pr-0 max-md:font-semibold ${r.kind === "income" ? "text-green-600" : ""}`}>
                       {r.kind === "income" ? "+" : "−"}{fmt(r.amountCents)}
                     </td>
-                    <td className="py-1.5">
+                    <td className="py-1.5 max-md:col-span-2 max-md:row-start-3 max-md:pb-0">
                       {r.status === "new" ? (
                         <select
                           name={`row_${r.file}_${r.index}`}
                           defaultValue={r.suggestedCategoryId === null ? "skip" : String(r.suggestedCategoryId)}
-                          className={`${field} w-48`}
+                          className={`${field} w-full md:w-48`}
                           aria-label={`Category for ${r.description}`}
                         >
                           {(r.kind === "expense" ? expenseCats : incomeCats).map((c) => (
@@ -199,7 +199,7 @@ function PreviewForm({
         <button
           type="submit"
           disabled={committing || fresh === 0 || needsMapping}
-          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50 max-md:w-full"
         >
           {committing ? "Importing…" : "Import selected rows"}
         </button>
@@ -225,9 +225,9 @@ function ColumnSettings({
   analyze: (formData: FormData) => void;
 }) {
   const columnSelect = (name: string, value: number | null, allowNone: boolean, label: string) => (
-    <label className="flex flex-col gap-1 text-xs">
+    <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
       {label}
-      <select name={p + name} defaultValue={value === null ? (allowNone ? "none" : "") : String(value)} className={field}>
+      <select name={p + name} defaultValue={value === null ? (allowNone ? "none" : "") : String(value)} className={`${field} max-md:w-full`}>
         {allowNone ? <option value="none">None</option> : <option value="" disabled>Choose…</option>}
         {file.headers.map((h, i) => (
           <option key={i} value={i}>{h || `Column ${i + 1}`}</option>
@@ -237,18 +237,18 @@ function ColumnSettings({
   );
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-3 max-md:min-w-0">
       <legend className="mb-2 text-sm font-medium">
         Columns and formats{title && <span className="font-normal text-muted"> · {title}</span>}
       </legend>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3 max-md:grid max-md:grid-cols-2">
         {columnSelect("map_date", file.mapping.date, false, "Date")}
         {columnSelect("map_amount", file.mapping.amount, false, "Amount")}
         {columnSelect("map_description", file.mapping.description, false, "Description")}
         {columnSelect("map_id", file.mapping.id, true, "Unique id (optional)")}
-        <label className="flex flex-col gap-1 text-xs">
+        <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
           Date format
-          <select name={p + "dateFormat"} defaultValue={file.needsMapping ? "" : file.formats.dateFormat} className={field}>
+          <select name={p + "dateFormat"} defaultValue={file.needsMapping ? "" : file.formats.dateFormat} className={`${field} max-md:w-full`}>
             {/* Before the columns are known nothing could be detected: let the next read detect it. */}
             {file.needsMapping && <option value="">Auto-detect</option>}
             <option value="DMY">DD/MM/YYYY</option>
@@ -256,16 +256,16 @@ function ColumnSettings({
             <option value="YMD">YYYY-MM-DD</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs">
+        <label className="flex flex-col gap-1 text-xs max-md:min-w-0 max-[360px]:col-span-2">
           Decimal separator
-          <select name={p + "decimal"} defaultValue={file.needsMapping ? "" : file.formats.decimal} className={field}>
+          <select name={p + "decimal"} defaultValue={file.needsMapping ? "" : file.formats.decimal} className={`${field} max-md:w-full`}>
             {file.needsMapping && <option value="">Auto-detect</option>}
             <option value=".">Dot (1234.56)</option>
             <option value=",">Comma (1234,56)</option>
           </select>
         </label>
         {/* Submit buttons ahead of "Import", so pressing Enter re-reads instead of importing. */}
-        <button type="submit" formAction={analyze} className={`${field} font-medium`}>Update preview</button>
+        <button type="submit" formAction={analyze} className={`${field} font-medium max-md:col-span-2`}>Update preview</button>
       </div>
       {file.needsMapping && (
         <p role="alert" className="text-sm text-red-600">

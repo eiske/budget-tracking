@@ -75,6 +75,29 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Phones: 44px touch targets, and 16px text so iOS does not zoom in when a field gets focus. */
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: 5rem; /* keep focused fields clear of the bottom bar */
+  }
+
+  input:not([type="hidden"]),
+  select,
+  button {
+    min-height: 2.75rem;
+  }
+
+  input,
+  select {
+    font-size: 1rem;
+  }
+
+  select {
+    align-items: center;
+    overflow-wrap: anywhere; /* a long option wraps instead of pushing the arrow out */
+  }
+}
+
 /* Dropdown options: black on white, inverted on hover/selection. */
 option,
 optgroup {

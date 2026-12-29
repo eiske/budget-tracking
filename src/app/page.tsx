@@ -67,7 +67,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 max-md:gap-4">
       {/* Filters: one row above the content they scope. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Dashboard</h1>
@@ -75,14 +75,14 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       {/* Hero figure: exactly one per view. */}
-      <section className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface p-6">
+      <section className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface p-6 max-md:p-4">
         <p className="text-sm text-ink-2">Spent in {monthLabel(month, LOCALE)}</p>
         {/* 48px on wide screens; shrinks to fit so large amounts never overflow on a phone. */}
         <FitText text={heroText} maxRem={3} minRem={1.5} />
         <DeltaBadge delta={describeDelta(current.expenseCents, previous.expenseCents, false)} vs={prevShort} />
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4 max-md:gap-3">
         <StatTile label="Income" value={fmt(current.incomeCents)}>
           <DeltaBadge delta={describeDelta(current.incomeCents, previous.incomeCents, true)} vs={prevShort} />
         </StatTile>
@@ -91,7 +91,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
         </StatTile>
       </div>
 
-      <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface p-5">
+      <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface p-5 max-md:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">
             Budgets
@@ -101,7 +101,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
               </span>
             )}
           </h2>
-          <Link href={month === nowMonth ? "/budgets" : `/budgets?month=${month}`} className="text-sm underline">
+          <Link href={month === nowMonth ? "/budgets" : `/budgets?month=${month}`} className="text-sm underline max-md:inline-flex max-md:min-h-11 max-md:items-center">
             Manage budgets
           </Link>
         </div>
@@ -127,7 +127,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface p-5">
+        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface p-5 max-md:p-4">
           <h2 className="font-semibold">Spending by category</h2>
           {breakdown.length === 0 ? (
             <p className="text-sm text-muted">
@@ -139,11 +139,11 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           )}
         </section>
 
-        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface p-5">
+        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-hairline bg-surface p-5 max-md:p-4">
           <h2 className="font-semibold">Spending, last {TREND_MONTHS} months</h2>
           <MonthlyChart data={chartData} currency={CURRENCY} locale={LOCALE} />
           <details className="text-sm">
-            <summary className="cursor-pointer text-ink-2">View as table</summary>
+            <summary className="cursor-pointer text-ink-2 max-md:py-3">View as table</summary>
             <table className="mt-2 w-full">
               <thead>
                 <tr className="text-left text-muted">

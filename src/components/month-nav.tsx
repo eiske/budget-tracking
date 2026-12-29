@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LOCALE } from "@/lib/config";
 import { addMonths, monthLabel } from "@/lib/domain/months";
 
-const btn = "rounded-md border border-hairline px-3 py-1.5 hover:bg-ghost";
+const btn = "rounded-md border border-hairline px-3 py-1.5 hover:bg-ghost max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:shrink-0 max-md:whitespace-nowrap";
 
 /**
  * Previous / next month controls. The current month links to the bare path (no ?month=).
@@ -25,9 +25,9 @@ export function MonthNav({
   const canGoNext = allowFuture || month < nowMonth;
 
   return (
-    <nav aria-label="Month" className="flex items-center gap-3 text-sm">
+    <nav aria-label="Month" className="flex items-center gap-3 text-sm max-md:w-full max-md:gap-2">
       <Link href={href(prev)} className={btn}>← {monthLabel(prev, LOCALE, "short")}</Link>
-      <span className="min-w-32 text-center font-medium">{monthLabel(month, LOCALE)}</span>
+      <span className="min-w-32 text-center max-md:min-w-0 max-md:flex-1 font-medium">{monthLabel(month, LOCALE)}</span>
       {canGoNext ? (
         <Link href={href(next)} className={btn}>{monthLabel(next, LOCALE, "short")} →</Link>
       ) : (

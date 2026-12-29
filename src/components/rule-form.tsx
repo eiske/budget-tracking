@@ -24,10 +24,10 @@ export function RuleForm({
   return (
     // key changes after each successful save, which remounts the form and clears its fields
     <form key={state?.savedAt ?? "new"} action={formAction} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3 max-md:flex-col max-md:items-stretch">
         <label className="flex flex-col gap-1 text-sm">
           If the description contains
-          <input name="pattern" defaultValue={v?.pattern ?? ""} maxLength={100} required placeholder="e.g. supermercado" className={`${field} w-56`} />
+          <input name="pattern" defaultValue={v?.pattern ?? ""} maxLength={100} required placeholder="e.g. supermercado" className={`${field} md:w-56`} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Use category

@@ -94,11 +94,11 @@ export function TransactionForm({ action, categories, defaults, submitLabel, sho
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50 max-md:flex-1"
         >
           {pending ? "Saving…" : submitLabel}
         </button>
-        <Link href="/transactions" className="px-4 py-2 text-sm underline">Cancel</Link>
+        <Link href="/transactions" className="px-4 py-2 text-sm underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Cancel</Link>
       </div>
     </form>
   );

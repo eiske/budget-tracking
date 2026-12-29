@@ -23,7 +23,7 @@ export function DeleteButton({ id, action, label, name = "id", text = "Delete", 
       }}
     >
       <input type="hidden" name={name} value={id} />
-      <button type="submit" className="text-sm text-red-600 underline">{text}</button>
+      <button type="submit" className="text-sm text-red-600 underline max-md:px-2">{text}</button>
     </form>
   );
 }

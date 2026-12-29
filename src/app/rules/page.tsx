@@ -28,7 +28,7 @@ async function Rules() {
 
   return (
     <>
-      <section className="rounded-xl border border-hairline bg-surface p-5">
+      <section className="rounded-xl border border-hairline bg-surface p-5 max-md:p-4">
         <RuleForm action={saveRule} categories={listCategories()} />
       </section>
 
@@ -36,20 +36,20 @@ async function Rules() {
         <p className="text-sm text-muted">No rules yet.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-sm">
-            <thead>
+          <table className="w-full text-sm max-md:block md:min-w-[28rem]">
+            <thead className="max-md:sr-only">
               <tr className="border-b border-hairline text-left text-muted">
                 <th className="py-2 font-medium">Keyword</th>
                 <th className="font-medium">Category</th>
                 <th />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
               {rules.map((r) => (
-                <tr key={r.id} className="border-b border-hairline">
-                  <td className="py-2">{r.pattern}</td>
-                  <td>{r.categoryName}</td>
-                  <td className="flex justify-end py-2">
+                <tr key={r.id} className="border-b border-hairline max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:rounded-xl max-md:border max-md:border-hairline max-md:bg-surface max-md:p-4">
+                  <td className="py-2 max-md:py-0 max-md:font-medium max-md:wrap-anywhere">{r.pattern}</td>
+                  <td className="max-md:col-start-1 max-md:row-start-2 max-md:text-ink-2">{r.categoryName}</td>
+                  <td className="flex justify-end py-2 max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:-mr-2 max-md:items-center max-md:py-0">
                     <DeleteButton id={r.id} action={deleteRule} label={`${r.pattern} → ${r.categoryName}`} />
                   </td>
                 </tr>

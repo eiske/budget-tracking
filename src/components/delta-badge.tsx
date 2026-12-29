@@ -18,7 +18,7 @@ export function DeltaBadge({ delta, vs }: { delta: Delta; vs: string }) {
   else amount = `${delta.percent}%`;
 
   return (
-    <span className="inline-flex items-baseline gap-1.5 text-sm" style={{ color: TONE_COLOR[delta.tone] }}>
+    <span className="inline-flex flex-wrap items-baseline gap-x-1.5 text-sm" style={{ color: TONE_COLOR[delta.tone] }}>
       <span aria-hidden className="text-xs">{arrow}</span>
       <span className="sr-only">{word}</span>
       <span>{amount}</span>

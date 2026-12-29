@@ -18,7 +18,7 @@ export default function RecurringPage() {
         <h1 className="text-xl font-semibold">Recurring</h1>
         <Link
           href="/recurring/new"
-          className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background"
+          className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
           Add rule
         </Link>
@@ -49,8 +49,8 @@ async function RuleList() {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[40rem] text-sm">
-        <thead>
+      <table className="w-full text-sm max-md:block md:min-w-[40rem]">
+        <thead className="max-md:sr-only">
           <tr className="border-b border-hairline text-left text-muted">
             <th className="py-2 font-medium">Description</th>
             <th className="font-medium">Category</th>
@@ -61,7 +61,7 @@ async function RuleList() {
             <th />
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-md:flex max-md:flex-col max-md:gap-3">
           {rules.map((r) => {
             const status = ruleStatus(r, month);
             const isIncome = r.categoryKind === "income";
@@ -73,19 +73,23 @@ async function RuleList() {
             else thisMonth = "Not due yet";
 
             return (
-              <tr key={r.id} className="border-b border-hairline">
-                <td className="py-2">{r.description}</td>
-                <td>{r.categoryName}</td>
-                <td className={`text-right tabular-nums ${isIncome ? "text-green-600" : ""}`}>
+              <tr key={r.id} className="border-b border-hairline max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:rounded-xl max-md:border max-md:border-hairline max-md:bg-surface max-md:p-4">
+                <td className="py-2 max-md:py-0 max-md:font-medium max-md:wrap-anywhere">{r.description}</td>
+                <td className="max-md:col-start-1 max-md:row-start-2 max-md:text-ink-2">{r.categoryName}</td>
+                <td className={`text-right tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:font-semibold ${isIncome ? "text-green-600" : ""}`}>
                   {isIncome ? "+" : "−"}
                   {fmt(r.amountCents)}
                 </td>
-                <td className="pl-4 tabular-nums">{r.dayOfMonth}</td>
-                <td className="whitespace-nowrap">
+                <td className="pl-4 tabular-nums max-md:pl-0 max-md:text-right max-md:text-ink-2">
+                  <span className="md:hidden">Day </span>
+                  {r.dayOfMonth}
+                </td>
+                <td className="whitespace-nowrap max-md:col-span-2 max-md:text-ink-2">
                   {r.startDate} → {r.endDate ?? "no end"}
                 </td>
-                <td>
-                  <span className="inline-flex items-center gap-2">
+                <td className="max-md:self-center">
+                  <span className="inline-flex items-center gap-2 max-md:flex-wrap max-md:gap-y-0">
+                    <span className="text-ink-2 md:hidden">This month:</span>
                     {thisMonth}
                     {skipped.has(r.id) && status === "active" && (
                       <form action={restoreRecurringMonth}>
@@ -95,8 +99,8 @@ async function RuleList() {
                     )}
                   </span>
                 </td>
-                <td className="flex justify-end gap-4 py-2">
-                  <Link href={`/recurring/${r.id}/edit`} className="underline">Edit</Link>
+                <td className="flex justify-end gap-4 py-2 max-md:-mr-2 max-md:-mb-2 max-md:items-center max-md:gap-2 max-md:py-0">
+                  <Link href={`/recurring/${r.id}/edit`} className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2">Edit</Link>
                   <DeleteButton
                     id={r.id}
                     action={deleteRecurring}

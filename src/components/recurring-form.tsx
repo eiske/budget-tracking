@@ -81,7 +81,7 @@ export function RecurringForm({ action, categories, defaults, submitLabel }: Pro
         {err.dayOfMonth && <span className="text-red-600">{err.dayOfMonth}</span>}
       </label>
 
-      <div className="flex flex-wrap gap-4">
+      <div className="flex flex-wrap gap-4 max-md:flex-col">
         <label className="flex flex-col gap-1 text-sm">
           Starts
           <input type="date" name="startDate" defaultValue={v.startDate} required className={field} />
@@ -98,11 +98,11 @@ export function RecurringForm({ action, categories, defaults, submitLabel }: Pro
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50 max-md:flex-1"
         >
           {pending ? "Saving…" : submitLabel}
         </button>
-        <Link href="/recurring" className="px-4 py-2 text-sm underline">Cancel</Link>
+        <Link href="/recurring" className="px-4 py-2 text-sm underline max-md:inline-flex max-md:min-h-11 max-md:items-center">Cancel</Link>
       </div>
     </form>
   );
