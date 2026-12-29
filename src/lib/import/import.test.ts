@@ -3,6 +3,7 @@ import { buildCandidates, importHash, shortenDescription } from "./candidates";
 import {
   buildHistory,
   defaultCategoryId,
+  isCardBillPayment,
   normalizeText,
   suggestCategory,
   suggestFromHistory,
@@ -386,6 +387,17 @@ describe("suggestions from built-in keywords", () => {
     const all = DEFAULT_KEYWORDS.flatMap((g) => g.keywords);
     expect(new Set(all).size).toBe(all.length);
     for (const k of all) expect(k).toMatch(/^[a-z0-9]+( [a-z0-9]+)*$/);
+  });
+});
+
+describe("isCardBillPayment", () => {
+  it("recognizes the payment line of a card bill", () => {
+    expect(isCardBillPayment("Pagamento recebido", 10000, "positive")).toBe(true);
+  });
+  it("ignores account statements, purchases and other money in", () => {
+    expect(isCardBillPayment("Pagamento recebido", 10000, "negative")).toBe(false);
+    expect(isCardBillPayment("Pagamento recebido", -10000, "positive")).toBe(false);
+    expect(isCardBillPayment("Estorno Loja", 10000, "positive")).toBe(false);
   });
 });
 

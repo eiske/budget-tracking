@@ -166,6 +166,15 @@ test.describe("statement import", () => {
     expect(kinds.map((r) => r.k)).toEqual(["expense", "expense", "income"]);
   });
 
+  test("skips the payment line of a card bill by default", async ({ page }) => {
+    await readFile(page, [csv("paid.csv", ["date,title,amount", "2026-09-16,Loja Paga,15.00", "2026-09-17,Mercearia Paga,25.00", "2026-09-18,Pagamento recebido,-40.00"])]);
+    await expect(chosen(page, 1)).toHaveText("Groceries");
+    await expect(chosen(page, 2)).toHaveText("Skip this row");
+    await page.getByRole("button", { name: "Import selected rows" }).click();
+    await expect(page.getByRole("status")).toContainText("Imported 2 transactions, 1 skipped");
+    expect(query("select 1 from transactions where description = 'Pagamento recebido'")).toHaveLength(0);
+  });
+
   test("cancel discards the preview and saves nothing", async ({ page }) => {
     const before = importedCount();
     const files = [csv("cancel.csv", ["date,title,amount", "2026-09-15,Loja Cancelada,-15.00"])];

@@ -8,6 +8,7 @@ import { buildCandidates } from "@/lib/import/candidates";
 import {
   buildHistory,
   defaultCategoryId,
+  isCardBillPayment,
   kindOfAmount,
   suggestCategory,
   suggestFromHistory,
@@ -42,7 +43,7 @@ export type PreviewRow = {
   kind: "expense" | "income";
   /** new = can be imported; exists = already in the database; duplicate = repeated in the selected files */
   status: "new" | "exists" | "duplicate";
-  /** Category pre-selected for the row: keyword rule, then history, then built-in keywords, then Other / Other income. */
+  /** Category pre-selected for the row: keyword rule, then history, then built-in keywords, then Other / Other income. Null = Skip. */
   suggestedCategoryId: number | null;
 };
 
@@ -240,9 +241,11 @@ export async function analyzeImport(_prev: AnalyzeState, formData: FormData): Pr
       status: existing.has(c.hash) ? "exists" : c.duplicateInFile ? "duplicate" : "new",
       suggestedCategoryId:
         suggestCategory(c.rawDescription, kind, rules) ??
-        suggestFromHistory(c.description, kind, history) ??
-        suggestFromKeywords(c.description, kind, categories) ??
-        defaultCategoryId(categories, kind),
+        (isCardBillPayment(c.description, c.amountCents, a.files[file].formats.amountSign)
+          ? null
+          : suggestFromHistory(c.description, kind, history) ??
+            suggestFromKeywords(c.description, kind, categories) ??
+            defaultCategoryId(categories, kind)),
     };
   });
 

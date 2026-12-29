@@ -1,4 +1,5 @@
 import { DEFAULT_KEYWORDS } from "./default-keywords";
+import type { AmountSign } from "./types";
 
 export type RuleLike = { pattern: string; categoryId: number; categoryKind: "expense" | "income" };
 export type CategoryLike = { id: number; name: string; kind: "expense" | "income" };
@@ -84,6 +85,14 @@ export function suggestFromKeywords(
     }
   }
   return best?.id ?? null;
+}
+
+/**
+ * The line a card bill shows when the previous bill was paid. It is money moved from the user's own
+ * account, not income. Only for card bills: in an account statement it can be real income.
+ */
+export function isCardBillPayment(description: string, amountCents: number, amountSign: AmountSign): boolean {
+  return amountSign === "positive" && amountCents > 0 && normalizeText(description) === "pagamento recebido";
 }
 
 /** Fallback when nothing else matches: the seeded "Other" (expense) / "Other income" (income) category. */
